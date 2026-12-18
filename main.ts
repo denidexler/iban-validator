@@ -4,13 +4,14 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 for (const name of readdirSync(inDir)) {
   if (!name.endsWith('.in')) continue;
   const buf = readFileSync(inDir + '/' + name);
-  const out = [];
+  const out = new Array(1024);
+  let outLen = 0;
   let len = 0, rem = 0, bad = 0, c0 = 0, c1 = 0, first4 = 0;
   // first4 packs values of first 4 chars for rearrangement: we process chars 4..end first via two passes per line is complex;
   // instead accumulate rem over chars in order then adjust: value = body*10^k + head; handle by storing head digits string values
   let head = [];
   const flush = () => {
-    if (c0 < 65 || c0 > 90 || c1 < 65 || c1 > 90) { out.push('XX INVALID'); }
+    if (c0 < 65 || c0 > 90 || c1 < 65 || c1 > 90) { out[outLen++] = 'XX INVALID'; }
     else {
       let ok = !bad && len >= 15 && len <= 34;
       if (ok) {
@@ -18,7 +19,7 @@ for (const name of readdirSync(inDir)) {
         for (const v of head) r = v >= 10 ? (r * 100 + v) % 97 : (r * 10 + v) % 97;
         ok = r === 1;
       }
-      out.push(String.fromCharCode(c0, c1) + (ok ? ' VALID' : ' INVALID'));
+      out[outLen++] = String.fromCharCode(c0, c1) + (ok ? ' VALID' : ' INVALID');
     }
     len = 0; rem = 0; bad = 0; c0 = 0; c1 = 0; head = [];
   };
@@ -38,5 +39,5 @@ for (const name of readdirSync(inDir)) {
     if (pos < 4) head.push(v);
     else rem = v >= 10 ? (rem * 100 + v) % 97 : (rem * 10 + v) % 97;
   }
-  writeFileSync(outDir + '/' + name.slice(0, -3) + '.out', out.join('\n') + '\n');
+  writeFileSync(outDir + '/' + name.slice(0, -3) + '.out', out.slice(0, outLen).join('\n') + '\n');
 }
